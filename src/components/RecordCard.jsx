@@ -1,6 +1,7 @@
 import { useState, useRef, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Highlight from '../utils/highlight.jsx'
+import { recordAuthor } from '../utils/recordFields.js'
 
 const REVEAL_X  = -82   // px to show delete button
 const DELETE_X  = -160  // px to trigger auto-delete
@@ -84,10 +85,15 @@ export default function RecordCard({ record, onDelete, showTypeTag, query = '' }
               <ForkliftSmall />
               {record.model}
             </span>
+            {record.unitNo && (
+              <span className="unit-badge" title="차 번호">
+                <Highlight text={record.unitNo} query={query} />
+              </span>
+            )}
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 2 }}>
-            {record.author && (
-              <span style={{ fontSize: 11, color: 'var(--primary)', fontWeight: 600 }}>{record.author}</span>
+            {recordAuthor(record) && (
+              <span style={{ fontSize: 11, color: 'var(--primary)', fontWeight: 600 }}>{recordAuthor(record)}</span>
             )}
             <span className="record-date">{dateStr}</span>
           </div>

@@ -13,6 +13,7 @@ import Spinner from '../components/Spinner.jsx'
 import Disclaimer from '../components/Disclaimer.jsx'
 import bulletins from '../data/bulletin.json'
 import { GPES_HOME_URL } from '../utils/gpes.js'
+import { recordExtraMatch } from '../utils/recordFields.js'
 
 const BULLETIN_LINK = 'https://service.doosan-iv.com:9443/bcs/bulletin/detailView.do?board_no='
 
@@ -106,7 +107,8 @@ export default function HomePage() {
         ? (item.model?.toLowerCase().includes(q) ||
            item.symptoms?.toLowerCase().includes(q) ||
            item.cause?.toLowerCase().includes(q) ||
-           item.solution?.toLowerCase().includes(q))
+           item.solution?.toLowerCase().includes(q) ||
+           recordExtraMatch(item, q))
         : (item.title?.toLowerCase().includes(q) ||
            item.content?.toLowerCase().includes(q))
     )

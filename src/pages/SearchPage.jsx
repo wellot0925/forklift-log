@@ -7,6 +7,7 @@ import RecordCard from '../components/RecordCard.jsx'
 import TipListCard from '../components/TipListCard.jsx'
 import EmptyState from '../components/EmptyState.jsx'
 import Spinner from '../components/Spinner.jsx'
+import { recordExtraMatch } from '../utils/recordFields.js'
 
 export default function SearchPage() {
   const [query, setQuery] = useState('')
@@ -26,7 +27,8 @@ export default function SearchPage() {
         r.model?.toLowerCase().includes(q) ||
         r.symptoms?.toLowerCase().includes(q) ||
         r.cause?.toLowerCase().includes(q) ||
-        r.solution?.toLowerCase().includes(q)
+        r.solution?.toLowerCase().includes(q) ||
+        recordExtraMatch(r, q)
       )
       .map(r => ({ ...r, _type: 'record' }))
     const matchedTips = tips

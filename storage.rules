@@ -1,0 +1,40 @@
+rules_version = '2';
+
+// Firebase Storage 보안 규칙 (저장소에 처음 만듦 — 아직 운영 배포 안 함)
+// ※ 배포 전에 Firebase 콘솔 → Storage → 규칙 탭의 지금 내용과 꼭 비교할 것 (지금 콘솔 규칙을 덮어씀).
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    function isApproved() {
+      return request.auth != null
+        && firestore.exists(/databases/(default)/documents/users/$(request.auth.uid))
+        && firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.status == 'approved';
+    }
+
+    // 정비일지·정비팁 사진 (기존 기능): 승인된 사람만 보고 올림. 사진만, 장당 3MB 아래.
+    match /photos/{allPaths=**} {
+      allow read: if isApproved();
+      allow create, update: if isApproved()
+        && request.resource.size < 3 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+      allow delete: if isApproved();
+    }
+
+    // 지침서 쪽 그림·색인 (형 승인 후 노트북에서 올림): 승인된 사람만 읽기, 앱에서 쓰기 금지
+    match /manuals/{allPaths=**} {
+      allow read: if isApproved();
+      allow write: if false;
+    }
+
+    // 정비 도우미 질문 사진: 서버(관리자 키)만 씀
+    match /helper/photos/{allPaths=**} {
+      allow read: if isApproved();
+      allow write: if false;
+    }
+
+    // 그 밖은 모두 막음
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

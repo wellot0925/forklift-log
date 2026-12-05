@@ -2,7 +2,12 @@ import { useState, useEffect, useRef, useMemo } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useRecords } from '../hooks/useRecords.jsx'
 import { useToast } from '../hooks/useToast.jsx'
-import { compressImage, getAuthor, saveAuthor, getCustomModels, addCustomModel } from '../utils/storage.js'
+import { useAuth } from '../hooks/useAuth.jsx'
+import { compressImage, getCustomModels, addCustomModel } from '../utils/storage.js'
+import { recordAuthor } from '../utils/recordFields.js'
+import { readPlate } from '../helper/api.js'
+import { isHelperOwner } from '../helper/config.js'
+import { linkRecordToCases } from '../helper/cases.js'
 import { MODEL_CATEGORIES } from '../data/models.js'
 import Header from '../components/Header.jsx'
 import Spinner from '../components/Spinner.jsx'
@@ -16,12 +21,15 @@ export default function WritePage() {
   const nav = useNavigate()
   const { add, update, records } = useRecords()
   const { toast } = useToast()
+  const { user, profile } = useAuth()
+  const myName = profile?.name ?? ''
 
   const [form, setForm] = useState({
-    model: '', symptoms: '', cause: '', solution: '',
+    model: '', unitNo: '', symptoms: '', cause: '', solution: '',
     photos: [], unresolved: false,
-    author: getAuthor(),
   })
+  const [origAuthor, setOrigAuthor] = useState('')
+  const [plateReading, setPlateReading] = useState(false)
   const [saving, setSaving] = useState(false)
   const [errors, setErrors] = useState({})
   const [modelOpen, setModelOpen] = useState(false)
@@ -32,12 +40,14 @@ export default function WritePage() {
   useEffect(() => {
     if (isEdit) {
       const r = records.find(x => x.id === id)
-      if (r) setForm({
-        model: r.model, symptoms: r.symptoms,
-        cause: r.cause ?? '', solution: r.solution,
-        photos: r.photos ?? [], unresolved: r.unresolved ?? false,
-        author: getAuthor(), // 수정자는 현재 기기 닉네임
-      })
+      if (r) {
+        setForm({
+          model: r.model, unitNo: r.unitNo ?? '', symptoms: r.symptoms,
+          cause: r.cause ?? '', solution: r.solution,
+          photos: r.photos ?? [], unresolved: r.unresolved ?? false,
+        })
+        setOrigAuthor(recordAuthor(r)) // 처음 쓴 사람 (옛 기록은 기기 닉네임)
+      }
     }
   }, [isEdit, id, records])
 
@@ -62,10 +72,10 @@ export default function WritePage() {
       return
     }
     setSaving(true)
-    if (form.author.trim()) saveAuthor(form.author)
     try {
       if (isEdit) {
-        const r = await update(id, form)
+        // 수정자 = 지금 로그인한 사람 이름. 처음 쓴 사람(author·authorUid·authorName)은 그대로 둠
+        const r = await update(id, { ...form, modifierName: myName })
         if (r.failedPhotoCount) {
           toast(`기록은 수정됐지만 사진 ${r.failedPhotoCount}장은 업로드에 실패했습니다. 나중에 다시 첨부해주세요.`, 'info', 4500)
         } else {
@@ -73,7 +83,14 @@ export default function WritePage() {
         }
         nav(`/detail/${id}`, { replace: true })
       } else {
-        const r = await add(form)
+        // 작성자 = 로그인 계정 (authorUid + authorName)
+        const r = await add({ ...form, authorUid: user?.uid, authorName: myName })
+        // 정비 도우미(시범 계정만): 최근 질문 중 같은 모델·같은 차 번호에 이 정비일지 자동 연결
+        if (isHelperOwner(user?.uid)) {
+          linkRecordToCases({ recordId: r.id, uid: user.uid, model: form.model, unitNo: form.unitNo })
+            .then(n => { if (n) toast(`정비 도우미 질문 ${n}건에 이 정비일지를 연결했어요.`, 'info') })
+            .catch(err => console.error('helper link error:', err))
+        }
         if (r.failedPhotoCount) {
           toast(`기록은 저장됐지만 사진 ${r.failedPhotoCount}장은 업로드에 실패했습니다. 나중에 다시 첨부해주세요.`, 'info', 4500)
         } else {
@@ -102,6 +119,25 @@ export default function WritePage() {
   }
 
   const removePhoto = idx => setForm(f => ({ ...f, photos: f.photos.filter((_, i) => i !== idx) }))
+
+  // 명판 사진 → AI 가 차대번호를 읽어 칸을 채움(사람이 확인 후 저장). 사진은 저장하지 않음.
+  const handlePlatePhoto = async e => {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+    setPlateReading(true)
+    try {
+      const img = await compressImage(file, 1600)
+      const r = await readPlate(img)
+      if (!r.ready) toast(r.message || '아직 준비 중이에요.', 'info', 3500)
+      else if (r.unitNo) { set('unitNo', r.unitNo); toast('명판에서 읽었어요. 맞는지 확인해 주세요.', 'success', 3500) }
+      else toast('명판 글자를 못 읽었어요. 직접 적어 주세요.', 'info')
+    } catch (err) {
+      toast(err.message || '명판 읽기에 실패했어요.', 'error')
+    } finally {
+      setPlateReading(false)
+    }
+  }
 
   /* 커스텀 모델 포함 카테고리 병합 */
   const mergedCategories = useMemo(() => {
@@ -152,19 +188,17 @@ export default function WritePage() {
       <div className="write-scroll" ref={formRef}>
         <form id="write-form" onSubmit={handleSubmit} noValidate>
 
-          {/* 닉네임 */}
+          {/* 작성자 = 로그인 계정 이름 (고칠 수 없음) */}
           <div className="form-section">
-            <label className="form-label" htmlFor="f-author">
-              닉네임
-            </label>
-            <input
-              id="f-author"
-              className="form-input"
-              type="text"
-              placeholder="이름 또는 닉네임 입력"
-              value={form.author}
-              onChange={e => set('author', e.target.value)}
-            />
+            <label className="form-label">{isEdit ? '처음 쓴 사람' : '작성자'}</label>
+            <div className="author-fixed" data-testid="author-name">
+              {isEdit ? (origAuthor || '이름 없음') : (myName || '이름 없음')}
+            </div>
+            {isEdit && (
+              <p style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 6 }}>
+                고친 사람으로 <b>{myName}</b> 님이 함께 기록돼요.
+              </p>
+            )}
           </div>
 
           {/* 모델명 선택 */}
@@ -183,6 +217,31 @@ export default function WritePage() {
               <ChevronIcon />
             </button>
             {errors.model && <p className="field-error">{errors.model}</p>}
+          </div>
+
+          {/* 차 번호(호기·차대번호) — 빈칸이어도 저장됨 */}
+          <div className="form-section">
+            <label className="form-label" htmlFor="f-unit">
+              차 번호
+              <span style={{ color: 'var(--text-secondary)', fontWeight: 400, fontSize: 12, marginLeft: 6 }}>(호기·차대번호, 안 적어도 돼요)</span>
+            </label>
+            <div className="unit-input-row">
+              <input
+                id="f-unit"
+                className="form-input"
+                type="text"
+                maxLength={40}
+                autoComplete="off"
+                placeholder="예: 12호기 / FD35-1234 (말로 넣어도 돼요: 키보드 마이크)"
+                value={form.unitNo}
+                onChange={e => set('unitNo', e.target.value)}
+              />
+              <label className={`plate-btn${plateReading ? ' disabled' : ''}`} htmlFor="plate-camera" aria-disabled={plateReading}>
+                {plateReading ? <Spinner size="sm" /> : '📷'} 명판 사진
+                <input id="plate-camera" type="file" accept="image/*" capture="environment"
+                  disabled={plateReading} onChange={handlePlatePhoto} style={{ display: 'none' }} />
+              </label>
+            </div>
           </div>
 
           {/* 증상 */}

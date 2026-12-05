@@ -9,3 +9,11 @@ dist
 crawler/.env
 crawler/new_bulletins.json
 crawler/html_debug.html
+
+# 정비 도우미: 지침서 자료(쪽 그림·쪽 글·색인)는 절대 git 에 넣지 않음 — manual-helper 폴더에만 둠
+manual-helper/
+**/pages_SM*.json
+**/D35S-7/img/
+**/D35S-7/index.json
+*.webp
+test-captures/

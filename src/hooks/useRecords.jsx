@@ -47,7 +47,12 @@ export function RecordsProvider({ children }) {
       cause:      data.cause?.trim()    ?? '',
       solution:   data.solution?.trim() ?? '',
       unresolved: data.unresolved ?? false,
-      author:     data.author?.trim()   ?? '',
+      // 작성자: 새 기록부터 로그인 계정(authorUid)과 이름(authorName)을 저장.
+      // author(옛 기기 닉네임 칸)에도 같은 이름을 넣어 옛 버전 앱 화면에서도 이름이 보이게 함.
+      author:     data.authorName || data.author?.trim() || '',
+      ...(data.authorUid ? { authorUid: data.authorUid } : {}),
+      ...(data.authorName ? { authorName: data.authorName } : {}),
+      unitNo:     data.unitNo?.trim()   ?? '',
       modifiedBy: null,
       photoUrls,
       createdAt: serverTimestamp(),
@@ -56,7 +61,7 @@ export function RecordsProvider({ children }) {
     return { id: docRef.id, failedPhotoCount: failedCount }
   }, [])
 
-  // 수정: author 필드는 건드리지 않고 modifiedBy만 업데이트
+  // 수정: author·authorUid·authorName 은 건드리지 않고 modifiedBy만 업데이트
   const update = useCallback(async (id, data) => {
     const docRef = doc(db, COL, id)
     const prevSnap = await getDoc(docRef)
@@ -68,7 +73,8 @@ export function RecordsProvider({ children }) {
       cause:      data.cause?.trim()    ?? '',
       solution:   data.solution?.trim() ?? '',
       unresolved: data.unresolved ?? false,
-      modifiedBy: data.author?.trim()   || null,
+      unitNo:     data.unitNo?.trim()   ?? '',
+      modifiedBy: data.modifierName || data.author?.trim() || null,
       photoUrls,
       updatedAt: serverTimestamp(),
     })

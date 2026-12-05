@@ -25,7 +25,8 @@ function buildRecordBlock(r) {
     : ''
 
   const parts = []
-  if (r.author) parts.push(`작성: ${escapeHtml(r.author)} ${fmtDate(r.createdAt)}`)
+  if (r.authorName || r.author) parts.push(`작성: ${escapeHtml(r.authorName || r.author)} ${fmtDate(r.createdAt)}`)
+  if (r.unitNo) parts.push(`차 번호: ${escapeHtml(r.unitNo)}`)
   if (r.modifiedBy) parts.push(`수정: ${escapeHtml(r.modifiedBy)} ${fmtDate(r.updatedAt)}`)
   const metaLine = parts.length > 0
     ? `<div class="meta">${parts.join('&nbsp;&nbsp;/&nbsp;&nbsp;')}</div>`

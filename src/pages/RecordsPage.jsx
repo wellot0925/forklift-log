@@ -7,6 +7,7 @@ import RecordCard from '../components/RecordCard.jsx'
 import EmptyState from '../components/EmptyState.jsx'
 import Spinner from '../components/Spinner.jsx'
 import Disclaimer from '../components/Disclaimer.jsx'
+import { recordExtraMatch } from '../utils/recordFields.js'
 
 const PULL_THRESHOLD = 64
 
@@ -51,7 +52,8 @@ export default function RecordsPage() {
       r.model?.toLowerCase().includes(q) ||
       r.symptoms?.toLowerCase().includes(q) ||
       r.cause?.toLowerCase().includes(q) ||
-      r.solution?.toLowerCase().includes(q)
+      r.solution?.toLowerCase().includes(q) ||
+      recordExtraMatch(r, q)
     )
   }, [query, records, isSearching])
 
@@ -80,7 +82,7 @@ export default function RecordsPage() {
             <input
               className="home-search-input"
               type="search" inputMode="search"
-              placeholder="모델, 증상, 원인, 조치 검색..."
+              placeholder="모델, 차 번호, 증상, 원인, 조치 검색..."
               value={query} onChange={e => setQuery(e.target.value)}
             />
             {query && (

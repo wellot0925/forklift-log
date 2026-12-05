@@ -8,6 +8,7 @@ import { useAdminSettings } from '../hooks/useAdminSettings.jsx'
 import Header from '../components/Header.jsx'
 import Spinner from '../components/Spinner.jsx'
 import Disclaimer from '../components/Disclaimer.jsx'
+import { recordAuthor } from '../utils/recordFields.js'
 
 export default function DetailPage() {
   const { id } = useParams()
@@ -77,9 +78,9 @@ export default function DetailPage() {
         <div className="detail-model-row">
           <span className="detail-model-name">{record.model}</span>
           <div className="detail-meta">
-            {/* 최초 작성자: 이름만 표시 */}
-            {record.author && (
-              <span style={{ fontWeight: 700, color: 'var(--primary)' }}>{record.author}</span>
+            {/* 최초 작성자: 새 기록은 로그인 계정 이름, 옛 기록은 기기 닉네임 */}
+            {recordAuthor(record) && (
+              <span style={{ fontWeight: 700, color: 'var(--primary)' }}>{recordAuthor(record)}</span>
             )}
             {/* 수정자: 이름 + 수정 날짜 */}
             {hasEdited && (
@@ -93,6 +94,14 @@ export default function DetailPage() {
             )}
           </div>
         </div>
+
+        {/* 차 번호(호기·차대번호) — 새 칸, 있을 때만 */}
+        {record.unitNo && (
+          <div className="detail-unit-row">
+            <span className="detail-section-label" style={{ margin: 0 }}>차 번호</span>
+            <span className="unit-badge" style={{ fontSize: 14 }}>{record.unitNo}</span>
+          </div>
+        )}
 
         {/* 증상 */}
         <Section icon={<AlertIcon />} label="증상" text={record.symptoms} />

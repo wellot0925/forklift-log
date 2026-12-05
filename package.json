@@ -6,11 +6,16 @@
   "scripts": {
     "dev": "vite",
     "dev:api": "node scripts/dev-api-server.mjs",
+    "dev:mock": "vite --mode mock --port 5199 --strictPort",
+    "dev:api:mock": "node --env-file=scripts/helper-test/local-test.env scripts/dev-api-server.mjs",
+    "test:select": "node scripts/helper-test/select-test.mjs",
     "build": "vite build",
     "preview": "vite preview"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0",
     "firebase": "^12.15.0",
+    "firebase-admin": "^14.5.1",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
     "react-router-dom": "^6.21.3"

@@ -21,6 +21,17 @@ service cloud.firestore {
       return isApproved() && myProfile().role == 'admin';
     }
 
+    // 정비 도우미 질문자 이름을 볼 수 있는 단 한 사람(형 계정).
+    // ※ 운영배포 전에 아래 값을 형 계정 uid(= Vercel 환경변수 HELPER_OWNER_UID 와 같은 값)로 바꿔야 함.
+    //   바꾸지 않으면 아무도 이름을 못 봄(가장 안전한 쪽으로 막힘).
+    function isHelperOwner() {
+      return isApproved() && request.auth.uid == 'PUT_HELPER_OWNER_UID_HERE';
+    }
+
+    function helperAskerIsMe(caseId) {
+      return get(/databases/$(database)/documents/helperCaseOwners/$(caseId)).data.askerUid == request.auth.uid;
+    }
+
     // 사용자 프로필: 본인 또는 관리자만 조회 가능.
     // 생성은 본인만, 반드시 status=pending, role=user로만 가입 가능(자가 승인/자가 관리자화 차단).
     // 이후 상태/역할 변경은 관리자만 가능 — 일반 사용자는 자기 문서를 수정할 수 없음.
@@ -58,12 +69,54 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
-    // 작업일지 / 정비팁: 승인된 사용자만 읽고 쓸 수 있음
+    // 작업일지: 승인된 사용자만 읽고 쓸 수 있음.
+    // 새 칸 authorUid(작성자 계정)·authorName(작성자 이름)·unitNo(차 번호):
+    //  - 만들 때 authorUid 를 넣으면 반드시 내 uid, authorName 은 내 프로필 이름이어야 함 (남 이름으로 못 씀)
+    //  - 고칠 때 authorUid·authorName 은 바꿀 수 없음 (옛 기록에 남의 uid 를 붙이는 것도 막힘)
+    //  - authorUid 가 없는 옛 앱에서 쓴 기록도 그대로 허용(옛 기록 호환)
     match /records/{recordId} {
-      allow read, write: if isApproved();
+      allow read, delete: if isApproved();
+      allow create: if isApproved()
+        && (!('authorUid' in request.resource.data) || request.resource.data.authorUid == request.auth.uid)
+        && (!('authorName' in request.resource.data) || request.resource.data.authorName == myProfile().name)
+        && (!('unitNo' in request.resource.data) || (request.resource.data.unitNo is string && request.resource.data.unitNo.size() <= 40));
+      allow update: if isApproved()
+        && request.resource.data.get('authorUid', null) == resource.data.get('authorUid', null)
+        && request.resource.data.get('authorName', null) == resource.data.get('authorName', null)
+        && (!('unitNo' in request.resource.data) || (request.resource.data.unitNo is string && request.resource.data.unitNo.size() <= 40));
     }
     match /tips/{tipId} {
       allow read, write: if isApproved();
+    }
+
+    // ── 정비 도우미 (설계서 b) ─────────────────────────────────────────
+    // 질문 사례: 질문자 정보 없음. 읽기 = 승인된 사람 모두. 만들기 = 서버만(관리자 권한 키).
+    // 본인은 status(해결됐어요/아니요)·opened(근거 쪽 눌러 봄)·linkedRecordId(정비일지 연결) 세 칸만,
+    // 형·관리자는 suspect·suspectReason·differs·senior 칸만 고칠 수 있음.
+    match /helperCases/{caseId} {
+      allow read: if isApproved();
+      allow create, delete: if false;
+      allow update: if isApproved() && (
+        (helperAskerIsMe(caseId)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'opened', 'linkedRecordId'])
+          && request.resource.data.status in ['unknown', 'resolved', 'failed'])
+        || ((isAdmin() || isHelperOwner())
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['suspect', 'suspectReason', 'differs', 'senior']))
+      );
+    }
+    // 질문자 정보(잠긴 곳): 읽기 = 본인 것 또는 형 계정만. 다른 관리자도 못 읽음 → 화면엔 "기사님".
+    match /helperCaseOwners/{caseId} {
+      allow read: if isApproved() && (resource.data.askerUid == request.auth.uid || isHelperOwner());
+      allow write: if false;
+    }
+    // 형의 물어볼 목록 (이름 없음)
+    match /helperAskLists/{listId} {
+      allow read, write: if isHelperOwner() || isAdmin();
+    }
+    // 월별 사용량·비용: 서버만 씀
+    match /helperUsage/{month} {
+      allow read: if isHelperOwner() || isAdmin();
+      allow write: if false;
     }
   }
 }
