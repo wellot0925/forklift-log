@@ -21,7 +21,7 @@ export function helperConfig() {
 }
 
 // 1백만 토큰당 달러 (2026-12 공식 가격). 캐시 읽기는 입력의 10%, 캐시 쓰기는 1.25배로 계산.
-const PRICES = {
+export const PRICES = {
   "claude-sonnet-5-5": { in: 2.0, out: 10.0, cacheRead: 0.1 },
   "claude-haiku-5-5": { in: 0.1, out: 0.5, cacheRead: 0.01 },
   "claude-opus-5-5": { in: 4.0, out: 20.0, cacheRead: 0.2 },

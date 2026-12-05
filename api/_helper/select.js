@@ -2,10 +2,12 @@
 // 질문 낱말 + 비슷한 말 사전으로 점수를 매겨 후보 쪽을 고른다.
 // 근거 책 규칙(형이 정함):
 //   SM1038(2022판) = 기본.
-//   SM1008(옛 판) = SM1038 에 없는 부분만: G2 SCAN 245~284, 엔진 고장코드 285~290, 캐빈·에어컨 회로도 291~292.
+//   SM1008(옛 판) = SM1038 에 없는 부분만: G2 SCAN 245~284, 엔진 고장코드 285~290, 캐빈·에어컨 회로도 291~292,
+//                   ISO 3691(시트 스위치·리프트 락·언로드) 고장 진단 157~160 (12/6 추가: SM1038 에는 이 회로도·점검 순서가 없음.
+//                   SM1038 은 리프트 락 솔레노이드 설명(194·201)과 고장 표(284)만 있고, 전기 회로도 396~411 에도 시트 스위치 회로가 따로 없음).
 //   SM1000(엔진) = 엔진 질문일 때만.
-
-export const SM1008_ONLY = [[245, 292]]
+// SM1008 에서 근거로 쓸 쪽 범위는 이 한 곳에서만 정한다.
+export const SM1008_ONLY = [[157, 160], [245, 292]]
 const SKIP_KINDS = new Set(["빈 쪽"])
 const ENGINE_WORDS = [
   "엔진", "시동", "연료", "인젝터", "커먼레일", "예열", "글로우", "냉각수", "과열", "오버히트", "서모스탯",
@@ -95,6 +97,8 @@ export function buildSearch(manual) {
     add(body, 1)
     add(topic, 4)
     add(shortChapter(p.chapter), 2)
+    // 색인 보정표(manual-helper\_work\index_fixes_*.json)에서 넣은 찾기용 관련 말 — 그림 속에만 글이 있는 회로도 쪽 등
+    if (Array.isArray(p.tags)) add(p.tags.join(" "), 3)
     for (const t of tf.keys()) df.set(t, (df.get(t) || 0) + 1)
     let len = 0
     for (const v of tf.values()) len += v
@@ -127,6 +131,9 @@ export function circuitKind(question) {
   if (/유압/.test(q)) return "유압회로도"
   return "전기회로도"
 }
+
+// 보정한 쪽의 관련 말 중 너무 흔한 말(이것만 맞아서는 회로도 우대를 안 줌)
+const GENERIC_TAGS = new Set(["회로도", "고장진단", "배터리", "keyon", "키스위치", "keysw", "퓨즈박스", "다이오드"])
 
 const SYMPTOM = /(느려|느림|무거|뻑뻑|안\s*돼|안\s*됨|안\s*걸|안\s*올라|안\s*내려|안\s*움직|안\s*돌|소음|소리|새요|샘|새는|누유|떨림|흔들|경고|에러|고장|이상|원인|왜|과열|꺼져|꺼짐|밀려|내려가)/
 
@@ -162,7 +169,7 @@ export function selectPages(manual, question, { limit = 20 } = {}) {
       score += w * idf(t) * (f * (k1 + 1)) / (f + k1 * (1 - b + b * d.len / search.avg))
     }
     // 증상 질문이면 고장 진단 쪽을 앞으로
-    if (score > 0 && symptom && /고장\s*(진단|수리)|trouble/i.test(d.topic + " " + d.p.section)) score *= 1.8
+    if (score > 0 && symptom && /고장\s*(진단|수리)|trouble/i.test(d.topic + " " + d.p.section + " " + d.p.kind)) score *= 1.8
     if (score > 0) scored.push({ d, score })
   }
   // 회로도 질문: 회로도 쪽은 글이 거의 없어 점수가 낮게 나옴 → 맞는 종류의 회로도 쪽을 맨 앞으로
@@ -175,7 +182,15 @@ export function selectPages(manual, question, { limit = 20 } = {}) {
       if (d.p.book === "SM1038" && d.p.page === 393) continue // 9장 표지
       if (!have.has(d)) scored.push({ d, score: 0 })
     }
-    for (const s of scored) if (s.d.p.kind === circuit && !(s.d.p.book === "SM1038" && s.d.p.page === 393)) s.score += top
+    // "전기회로도 + 고장 진단" 처럼 보정한 쪽은 질문에 그 쪽의 관련 말(시트 스위치 등)이 있을 때만 같이 올림
+    // ("시동 회로 전기 회로도" 같은 일반 회로도 질문에 ISO 3691 회로도가 앞을 차지하지 않게)
+    const qn = normalize(question).replace(/\s+/g, "")
+    const tagHit = p => (p.tags || []).some(t => {
+      const k = normalize(t).replace(/\s+/g, "")
+      return k.length >= 2 && !GENERIC_TAGS.has(k) && qn.includes(k)
+    })
+    const isCircuit = s => s.d.p.kind === circuit || (s.score > 0 && String(s.d.p.kind || "").startsWith(circuit + " +") && tagHit(s.d.p))
+    for (const s of scored) if (isCircuit(s) && !(s.d.p.book === "SM1038" && s.d.p.page === 393)) s.score += top
   }
   scored.sort((a, b) => b.score - a.score)
 

@@ -17,3 +17,11 @@ manual-helper/
 **/D35S-7/index.json
 **/SM[0-9][0-9][0-9][0-9]_p[0-9]*.webp
 test-captures/
+
+# Firebase 에뮬레이터 로그 (보안 규칙 시험 npm run test:rules 때 생길 수 있음)
+firebase-debug.log*
+firestore-debug.log*
+storage-debug.log*
+ui-debug.log*
+database-debug.log*
+pubsub-debug.log*

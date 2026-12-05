@@ -1,5 +1,5 @@
 {
-  "note": "쪽 고르기 시험 질문 30개. inManual=true 는 지침서에 있는 것(기대 쪽은 목차색인_D35S-7.md 기준, PDF 쪽 번호), false 는 지침서에 없는 것(못 찾았어요가 나와야 맞음).",
+  "note": "쪽 고르기 시험 질문. inManual=true 는 지침서에 있는 것(기대 쪽은 목차색인_D35S-7.md 기준, PDF 쪽 번호), false 는 지침서에 없는 것(못 찾았어요가 나와야 맞음). group=seat(31~35)은 ISO 3691 시트 스위치·리프트 락·언로드 질문: SM1008 157·158 이 앞 5쪽 안에 둘 다 들어야 맞음(also 는 같이 나와도 되는 쪽). parts=true 는 부품번호 질문: 답 첫 줄에 부품번호 안내가 나와야 맞음 + expect 가 있으면 그 위치·교환 쪽이 근거로 같이 나와야, 없으면 근거 쪽이 없어야 맞음(28번도 12/6부터 이 판정).",
   "items": [
     { "id": 1, "q": "브레이크 페달 유격 조정 어떻게 해요?", "inManual": true, "expect": [["SM1038", 325, 328]] },
     { "id": 2, "q": "브레이크 에어빼기 순서 알려줘", "inManual": true, "expect": [["SM1038", 333, 335]] },
@@ -28,8 +28,18 @@
     { "id": 25, "q": "블루투스 스피커 연결", "inManual": false },
     { "id": 26, "q": "오더피커 리치 포크 조정", "inManual": false },
     { "id": 27, "q": "배터리 BMS 통신 오류", "inManual": false },
-    { "id": 28, "q": "현대 HDF50 부품번호 알려줘", "inManual": false },
+    { "id": 28, "q": "현대 HDF50 부품번호 알려줘", "inManual": false, "parts": true },
     { "id": 29, "q": "카카오톡 알림이 안 와요", "inManual": false },
-    { "id": 30, "q": "연차 신청은 어떻게 해요", "inManual": false }
+    { "id": 30, "q": "연차 신청은 어떻게 해요", "inManual": false },
+    { "id": 31, "q": "시트 스위치 회로도 보여줘", "inManual": true, "group": "seat", "expect": [["SM1008", 157, 158]], "also": [["SM1008", 159, 160], ["SM1038", 194, 194], ["SM1038", 201, 201], ["SM1038", 284, 284]] },
+    { "id": 32, "q": "의자에 앉았는데 포크가 안 올라가요 리프트 락 걸린 것 같아요", "inManual": true, "group": "seat", "expect": [["SM1008", 157, 158]], "also": [["SM1008", 159, 160], ["SM1038", 194, 194], ["SM1038", 201, 201], ["SM1038", 284, 284]] },
+    { "id": 33, "q": "좌석 스위치 고장 나면 리프트가 안 되나요", "inManual": true, "group": "seat", "expect": [["SM1008", 157, 158]], "also": [["SM1008", 159, 160], ["SM1038", 194, 194], ["SM1038", 201, 201], ["SM1038", 284, 284]] },
+    { "id": 34, "q": "언로드 솔레노이드 점검 방법", "inManual": true, "group": "seat", "expect": [["SM1008", 157, 158]], "also": [["SM1008", 159, 160], ["SM1038", 194, 194], ["SM1038", 201, 201], ["SM1038", 284, 284]] },
+    { "id": 35, "q": "ISO 3691 인터록 때문에 시동 안 걸려요", "inManual": true, "group": "seat", "expect": [["SM1008", 157, 158]], "also": [["SM1008", 159, 160], ["SM1038", 194, 194], ["SM1038", 201, 201], ["SM1038", 284, 284]] },
+    { "id": 36, "q": "작동유 필터 품번 뭐야", "inManual": true, "group": "parts", "parts": true, "expect": [["SM1038", 184, 187]] },
+    { "id": 37, "q": "브레이크 마스터 실린더 이 실 번호 알려줘", "inManual": true, "group": "parts", "parts": true, "expect": [["SM1038", 329, 338]] },
+    { "id": 38, "q": "엔진 오일필터 부품번호", "inManual": true, "group": "parts", "parts": true, "expect": [["SM1038", 30, 34], ["SM1000", 39, 39], ["SM1000", 231, 231]] },
+    { "id": 39, "q": "부품 주문하려면 번호 어디서 봐요", "inManual": false, "group": "parts", "parts": true },
+    { "id": 40, "q": "틸트 실린더 오링 파트넘버 알려줘", "inManual": true, "group": "parts", "parts": true, "expect": [["SM1038", 252, 260]] }
   ]
 }

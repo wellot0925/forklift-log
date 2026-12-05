@@ -1,14 +1,15 @@
 // 정비 도우미 질문 받기 (설계서 c 순서)
 // ① 로그인 확인 → ② 월 한도 → ③ 연락처·주소·금액 지우기 → ④ 쪽 고르기(1차 글자 찾기, 2차 작은 모델)
-// → ⑤ 비슷한 사례 → ⑥ 답 만들기 → ⑦ 근거 쪽 검사 → ⑧ 의심 표시 → ⑨ 사례 저장 → 답 돌려주기
+// → ⑤ 비슷한 사례 → ⑥ 답 만들기 → ⑦ 부품번호 검사·근거 쪽 검사 → ⑧ 의심 표시 → ⑨ 사례 저장 → 답 돌려주기
+// ④~⑦ 은 _helper/pipeline.js 의 answerQuestion (모델 비교 도구와 같은 코드).
 // ANTHROPIC_API_KEY 가 없으면 ⑥ 만 "모의 답"(정해진 시험 문장). 쪽 고르기까지는 진짜로 한다.
 import { requireUser, sendError, readBody, HttpError, getAdmin } from "./_helper/admin.js"
 import { helperConfig, monthKey } from "./_helper/config.js"
 import { loadManual } from "./_helper/manual.js"
-import { selectPages, pickPagesMock, verifyCitations, terms, NOT_FOUND_COVERAGE } from "./_helper/select.js"
+import { terms } from "./_helper/select.js"
 import { scrub } from "./_helper/scrub.js"
 import { openStore } from "./_helper/store.js"
-import { pickPagesWithModel, answerWithModel, NOT_FOUND_TEXT } from "./_helper/claude.js"
+import { answerQuestion } from "./_helper/pipeline.js"
 
 const RETRY_WINDOW_MS = 10 * 60 * 1000
 const STATUS_ORDER = { senior: 0, resolved: 1, unknown: 2, failed: 3 }
@@ -19,16 +20,6 @@ function overlap(a, b) {
   let n = 0
   for (const t of A) if (B.has(t)) n++
   return n / Math.min(A.size, B.size)
-}
-
-function mockAnswer(refs) {
-  const lines = [
-    "【시험용 모의 답 — 실제 AI 답이 아니에요】",
-    "1. 먼저 시동을 끄고 포크를 바닥까지 내린 뒤 주차 브레이크를 채우세요.",
-  ]
-  refs.forEach((r, i) => lines.push(`${i + 2}. 지침서 "${r.topic || r.chapter}" 부분을 확인하세요. [${r.book} p${r.page}]`))
-  lines.push("(키를 넣으면 이 자리에 지침서를 근거로 한 진짜 답이 나와요.)")
-  return lines.join("\n")
 }
 
 function publicCase(c) {
@@ -64,65 +55,31 @@ export default async function handler(req, res) {
       return
     }
 
-    // ④ 쪽 고르기
+    // ④ 쪽 고르기 → ⑤ 비슷한 사례 → ⑥ 답 만들기 → ⑦ 부품번호 검사·근거 쪽 검사 (공통 흐름: _helper/pipeline.js)
     const manual = await loadManual(model)
-    // 지운 자리 표시([연락처 지움] 등)는 쪽 고르기에서 뺌
-    const sel = selectPages(manual, question.replace(/\[(연락처|금액|주소) 지움\]/g, " "))
-    let refs = []
-    let costUsd = 0, tokensIn = 0, tokensOut = 0
-    const aiModels = []
-    if (cfg.hasApiKey && sel.candidates.length && (sel.coverage >= NOT_FOUND_COVERAGE * 0.6 || photos.length)) {
-      const r = await pickPagesWithModel(manual, question, sel.candidates, photos)
-      refs = r.refs
-      costUsd += r.cost; tokensIn += r.usage?.input_tokens || 0; tokensOut += r.usage?.output_tokens || 0
-      aiModels.push(r.model)
-    } else if (!cfg.hasApiKey) {
-      refs = pickPagesMock(sel)
-    }
-
-    // ⑤ 비슷한 질문 사례 3건 (같은 모델, 같은 대화 빼고, 이름 없이)
     const threadId = String(body.threadId || store.newId())
-    const all = await store.listCases(model)
-    const refKeys = new Set(refs.map(r => `${r.book}:${r.page}`))
-    const similar = all
-      .filter(c => c.threadId !== threadId && !c.suspect)
-      .map(c => {
-        const shared = (c.citations || []).filter(x => refKeys.has(`${x.book}:${x.page}`)).length
-        return { c, s: overlap(question, c.question) + shared * 0.3 }
-      })
-      .filter(x => x.s >= 0.5)
-      .sort((a, b) => b.s - a.s)
-      .slice(0, 3)
-      .map(x => publicCase(x.c))
-      .sort((a, b) => (STATUS_ORDER[a.senior ? "senior" : a.status] ?? 2) - (STATUS_ORDER[b.senior ? "senior" : b.status] ?? 2))
-
-    // ⑥ 답 만들기
-    let answer
-    if (!refs.length) {
-      answer = NOT_FOUND_TEXT
-    } else if (cfg.hasApiKey) {
-      const r = await answerWithModel(manual, {
-        question, refs, photos,
-        cases: similar.map(s => ({ ...s, question: scrub(s.question).text })),
-        history: (Array.isArray(body.history) ? body.history : []).map(h => ({ question: scrub(h.question).text, answer: String(h.answer || "") })),
-      })
-      answer = r.text
-      costUsd += r.cost; tokensIn += r.usage?.input_tokens || 0; tokensOut += r.usage?.output_tokens || 0
-      aiModels.push(r.model)
-    } else {
-      answer = mockAnswer(refs)
+    // ⑤ 비슷한 질문 사례 3건 (같은 모델, 같은 대화 빼고, 이름 없이) — 고른 쪽이 겹치면 가산
+    const findSimilar = async (refs) => {
+      const all = await store.listCases(model)
+      const refKeys = new Set(refs.map(r => `${r.book}:${r.page}`))
+      return all
+        .filter(c => c.threadId !== threadId && !c.suspect)
+        .map(c => {
+          const shared = (c.citations || []).filter(x => refKeys.has(`${x.book}:${x.page}`)).length
+          return { c, s: overlap(question, c.question) + shared * 0.3 }
+        })
+        .filter(x => x.s >= 0.5)
+        .sort((a, b) => b.s - a.s)
+        .slice(0, 3)
+        .map(x => publicCase(x.c))
+        .sort((a, b) => (STATUS_ORDER[a.senior ? "senior" : a.status] ?? 2) - (STATUS_ORDER[b.senior ? "senior" : b.status] ?? 2))
     }
-
-    // ⑦ 근거 쪽 검사: 답에 적힌 쪽이 실제로 넘긴 쪽인지
-    const v = verifyCitations(answer, refs)
-    const notFound = !refs.length || answer.includes("못 찾았어요") || v.citations.length === 0
-    if (notFound) answer = NOT_FOUND_TEXT
-    else answer = v.text
-    const citations = notFound ? [] : v.citations.map(k => {
-      const [book, page] = k.split(":")
-      const r = refs.find(r => r.book === book && r.page === Number(page))
-      return { book, page: Number(page), title: [r?.chapter, r?.topic].filter(Boolean).join(" · ") }
+    const out = await answerQuestion({
+      manual, question, photos, cases: findSimilar,
+      history: Array.isArray(body.history) ? body.history : [],
     })
+    const { sel, answer, notFound, citations, costUsd, tokensIn, tokensOut, aiModels } = out
+    const similar = out.cases
 
     // ⑧ 다시 묻기·바꿔 묻기 → 앞 질문 "의심"
     let suspectMarked = null
@@ -166,7 +123,7 @@ export default async function handler(req, res) {
 
     res.status(200).json({
       caseId, threadId, answer, notFound, citations, similar, suspectMarked,
-      mock: !cfg.hasApiKey, scrubbed, removedCitations: v.removed,
+      mock: !cfg.hasApiKey, scrubbed, removedCitations: out.removedCitations,
       ...(who.local ? { localPersist: store.ops } : {}),
     })
   } catch (err) {

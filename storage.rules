@@ -2,6 +2,11 @@ rules_version = '2';
 
 // Firebase Storage 보안 규칙 (저장소에 처음 만듦 — 아직 운영 배포 안 함)
 // ※ 배포 전에 Firebase 콘솔 → Storage → 규칙 탭의 지금 내용과 꼭 비교할 것 (지금 콘솔 규칙을 덮어씀).
+// ※ 아래 isApproved() 는 Firestore users 문서를 읽음(교차 확인). 처음 배포할 때 Firebase 가
+//   "Storage 규칙이 Firestore 를 읽도록 권한 주기"를 물으면 허용해야 함 — 안 하면 사진이 전부 막힘.
+//   사진 요청마다 Firestore 읽기 1~2번이 더 셈해짐.
+// ※ 앱이 저장해 둔 사진 주소(getDownloadURL, token 붙은 주소)는 이 규칙과 상관없이 열림(지금과 같음).
+// ※ 시험: npm run test:rules (에뮬레이터, 가짜 프로젝트 demo-helper)
 service firebase.storage {
   match /b/{bucket}/o {
 

@@ -33,11 +33,17 @@ const ANSWER_RULES = `너는 두산 지게차 정비 기사를 돕는 "정비 �
 4. 답은 번호 매긴 짧은 단계로, 쉬운 말로. 숫자(토크·압력·간극)는 쪽에 적힌 그대로 단위까지.
 5. <case> 현장 사례 중 status=failed 는 "이 방법은 안 통했어요" 로 알고 첫 번째로 권하지 마.
 6. 지침서와 현장 사례(선임 확인)가 다르면 둘 다 말하고 "지침서와 다름" 이라고 써.
-7. 사례에 사람 이름·연락처가 있어도 말하지 마.`
+7. 사례에 사람 이름·연락처가 있어도 말하지 마.
+8. 부품번호·가격은 절대 지어내지 마. 부품번호를 물으면 번호는 쓰지 말고, 준 쪽에 있는 그 부품의 위치·교환 방법만 근거 쪽과 함께 알려 줘.`
+
+// 답 만들 때 AI 에 넘기는 쪽 글 (부품번호 검사도 이 글과 비교함 — pipeline.js)
+export function sentPageText(manual, ref) {
+  const p = manual.pages.get(`${ref.book}:${ref.page}`)
+  return cleanPageText(p?.text || "").slice(0, 4000)
+}
 
 function pageBlock(manual, ref) {
-  const p = manual.pages.get(`${ref.book}:${ref.page}`)
-  const text = cleanPageText(p?.text || "").slice(0, 4000)
+  const text = sentPageText(manual, ref)
   return `<page book="${ref.book}" page="${ref.page}" title="${(ref.topic || "").replace(/"/g, "'")}">\n${text}\n</page>`
 }
 
@@ -67,9 +73,10 @@ export async function pickPagesWithModel(manual, question, candidates, photos = 
   return { refs: /NONE/i.test(out) && !refs.length ? [] : refs.slice(0, 6), usage: msg.usage, model: cfg.selectModel, cost: costOf(cfg.selectModel, msg.usage) }
 }
 
-// 답 만들기(본 모델)
-export async function answerWithModel(manual, { question, refs, cases, history, photos = [] }) {
+// 답 만들기(본 모델). model 을 주면 그 모델로(모델 나란히 비교용), 안 주면 환경변수 HELPER_MODEL(기본 Sonnet).
+export async function answerWithModel(manual, { question, refs, cases, history, photos = [], model }) {
   const cfg = helperConfig()
+  const answerModel = model || cfg.answerModel
   const pages = refs.map(r => pageBlock(manual, r)).join("\n\n")
   const caseText = cases.length
     ? cases.map(c => `<case status="${c.status || "unknown"}"${c.senior ? ` senior="${c.senior.result}"` : ""}>${c.question}${c.senior?.memo ? `\n선임 메모: ${c.senior.memo}` : ""}${c.solution ? `\n정비일지 해결: ${c.solution}` : ""}</case>`).join("\n")
@@ -87,13 +94,13 @@ export async function answerWithModel(manual, { question, refs, cases, history, 
     ],
   })
   const msg = await create({
-    model: cfg.answerModel, max_tokens: 2000,
+    model: answerModel, max_tokens: 2000,
     output_config: { effort: "medium" },
     system: [{ type: "text", text: ANSWER_RULES, cache_control: { type: "ephemeral" } }],
     messages,
   })
-  if (msg.stop_reason === "refusal") return { text: NOT_FOUND_TEXT, usage: msg.usage, model: cfg.answerModel, cost: costOf(cfg.answerModel, msg.usage) }
-  return { text: textOf(msg), usage: msg.usage, model: cfg.answerModel, cost: costOf(cfg.answerModel, msg.usage) }
+  if (msg.stop_reason === "refusal") return { text: NOT_FOUND_TEXT, usage: msg.usage, model: answerModel, cost: costOf(answerModel, msg.usage) }
+  return { text: textOf(msg), usage: msg.usage, model: answerModel, cost: costOf(answerModel, msg.usage) }
 }
 
 // 명판 사진에서 차대번호·호기 읽기 (사진은 읽기에만 쓰고 저장 안 함)

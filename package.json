@@ -11,7 +11,10 @@
     "test:select": "node scripts/helper-test/select-test.mjs",
     "lint": "eslint .",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test:rules": "node scripts/rules-test/run.mjs",
+    "test:parts": "node scripts/helper-test/parts-test.mjs",
+    "compare": "node scripts/compare/compare.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.17.0",
@@ -23,6 +26,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
+    "@firebase/rules-unit-testing": "^5.0.2",
     "@vitejs/plugin-react": "^4.2.1",
     "eslint": "^9.39.5",
     "eslint-plugin-react": "^7.37.5",
