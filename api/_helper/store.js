@@ -19,9 +19,9 @@ function memoryStore() {
     ops,
     newId: () => crypto.randomBytes(10).toString("hex"),
     async getUsage(month) { return mem.usage.get(month) || { questions: 0, photoQuestions: 0, costUsd: 0, tokensIn: 0, tokensOut: 0 } },
-    async addUsage(month, add) {
+    async addUsage(month, add, set = {}) {
       const u = await this.getUsage(month)
-      const next = { ...u }
+      const next = { ...u, ...set }
       for (const [k, v] of Object.entries(add)) next[k] = (next[k] || 0) + v
       next.month = month
       mem.usage.set(month, next)
@@ -62,14 +62,15 @@ function adminStore({ db, FieldValue }) {
       const s = await db.doc(`helperUsage/${month}`).get()
       return s.exists ? s.data() : { questions: 0, photoQuestions: 0, costUsd: 0, tokensIn: 0, tokensOut: 0 }
     },
-    async addUsage(month, add) {
+    async addUsage(month, add, set = {}) {
       const inc = {}
       for (const [k, v] of Object.entries(add)) inc[k] = FieldValue.increment(v)
-      await db.doc(`helperUsage/${month}`).set({ month, ...inc }, { merge: true })
+      await db.doc(`helperUsage/${month}`).set({ month, ...set, ...inc }, { merge: true })
     },
     async listCases(model, limit = 300) {
-      const q = await db.collection("helperCases").where("model", "==", model).orderBy("askedAt", "desc").limit(limit).get()
-      return q.docs.map(d => ({ id: d.id, ...d.data() }))
+      // 복합 색인 없이 되도록: 최근 것부터 받아서 모델은 코드에서 거름
+      const q = await db.collection("helperCases").orderBy("askedAt", "desc").limit(limit).get()
+      return q.docs.map(d => ({ id: d.id, ...d.data() })).filter(c => c.model === model)
     },
     async getOwner(id) { const s = await db.doc(`helperCaseOwners/${id}`).get(); return s.exists ? s.data() : null },
     async getCase(id) { const s = await db.doc(`helperCases/${id}`).get(); return s.exists ? { id, ...s.data() } : null },

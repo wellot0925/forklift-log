@@ -66,7 +66,8 @@ export default async function handler(req, res) {
 
     // ④ 쪽 고르기
     const manual = await loadManual(model)
-    const sel = selectPages(manual, question)
+    // 지운 자리 표시([연락처 지움] 등)는 쪽 고르기에서 뺌
+    const sel = selectPages(manual, question.replace(/\[(연락처|금액|주소) 지움\]/g, " "))
     let refs = []
     let costUsd = 0, tokensIn = 0, tokensOut = 0
     const aiModels = []
@@ -161,7 +162,7 @@ export default async function handler(req, res) {
       selection: { coverage: sel.coverage, candidates: sel.candidates.slice(0, 8).map(c => `${c.book}:${c.page}`) },
     }
     await store.saveCase(caseId, caseDoc, { askerUid: who.uid, askerName: who.name || "", askedAt: now, model, unitNo })
-    await store.addUsage(month, { questions: 1, photoQuestions: photos.length ? 1 : 0, costUsd, tokensIn, tokensOut })
+    await store.addUsage(month, { questions: 1, photoQuestions: photos.length ? 1 : 0, costUsd, tokensIn, tokensOut }, { limitUsd: cfg.monthlyLimitUsd, answerModel: cfg.answerModel })
 
     res.status(200).json({
       caseId, threadId, answer, notFound, citations, similar, suspectMarked,

@@ -14,6 +14,8 @@ import Disclaimer from '../components/Disclaimer.jsx'
 import bulletins from '../data/bulletin.json'
 import { GPES_HOME_URL } from '../utils/gpes.js'
 import { recordExtraMatch } from '../utils/recordFields.js'
+import { useAuth } from '../hooks/useAuth.jsx'
+import { isHelperOwner } from '../helper/config.js'
 
 const BULLETIN_LINK = 'https://service.doosan-iv.com:9443/bcs/bulletin/detailView.do?board_no='
 
@@ -33,6 +35,7 @@ export default function HomePage() {
   const { toast } = useToast()
   const { viewed, track } = useViewedModels()
   const { isAdmin, pendingUsers } = useUsers()
+  const { user } = useAuth()
 
   const [searchParams, setSearchParams] = useSearchParams()
   const query = searchParams.get('q') ?? ''
@@ -339,7 +342,7 @@ export default function HomePage() {
           /* ─── Dashboard ─── */
           <>
             {/* 단축 버튼 */}
-            <ShortcutGrid nav={nav} />
+            <ShortcutGrid nav={nav} showHelper={isHelperOwner(user?.uid)} />
 
             {merged.length === 0 ? <EmptyState type="home" /> : <>
 
@@ -484,14 +487,16 @@ export default function HomePage() {
   )
 }
 
-function ShortcutGrid({ nav }) {
+function ShortcutGrid({ nav, showHelper }) {
+  // 정비 도우미: 시범 동안은 형 계정(HELPER_OWNER_UID)에게만 보임
+  const items = showHelper ? [...SHORTCUTS, { label: '🔧 정비 도우미', sublabel: '시범', nav: '/helper' }] : SHORTCUTS
   const handle = s => {
     if (s.nav) nav(s.nav)
     else if (s.url) window.open(s.url, '_blank', 'noopener,noreferrer')
   }
   return (
     <div style={{ padding: '8px 16px 16px', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-      {SHORTCUTS.map(s => (
+      {items.map(s => (
         <button
           key={s.label}
           onClick={() => handle(s)}
@@ -532,12 +537,6 @@ function Section({ title, titleColor, action, children }) {
 
 const pad = n => String(n).padStart(2, '0')
 
-function GearIcon() {
-  return <svg fill="none" stroke="currentColor" strokeWidth={1.8} viewBox="0 0 24 24" width={20} height={20}>
-    <circle cx="12" cy="12" r="3"/>
-    <path strokeLinecap="round" strokeLinejoin="round" d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/>
-  </svg>
-}
 function SearchIcon() {
   return <svg fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24" width={17} height={17}>
     <circle cx="11" cy="11" r="8"/><path strokeLinecap="round" d="M21 21l-4.35-4.35"/>
@@ -566,11 +565,6 @@ function BellIcon() {
 function ChevronRightSmallIcon() {
   return <svg fill="none" stroke="var(--danger)" strokeWidth={2.2} viewBox="0 0 24 24" width={16} height={16} style={{ flexShrink: 0 }}>
     <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7"/>
-  </svg>
-}
-function ChevronLeftIcon() {
-  return <svg fill="none" stroke="currentColor" strokeWidth={2.2} viewBox="0 0 24 24" width={20} height={20}>
-    <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7"/>
   </svg>
 }
 function ForkliftIcon() {

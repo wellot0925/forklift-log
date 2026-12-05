@@ -1,5 +1,5 @@
 import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, lazy, Suspense } from 'react'
 import { ThemeProvider } from './hooks/useTheme.jsx'
 import { RecordsProvider } from './hooks/useRecords.jsx'
 import { TipsProvider } from './hooks/useTips.jsx'
@@ -27,6 +27,16 @@ import SettingsPage from './pages/SettingsPage.jsx'
 import MyInfoPage from './pages/MyInfoPage.jsx'
 import BulletinPage from './pages/BulletinPage.jsx'
 import PartsFinderPage from './pages/PartsFinderPage.jsx'
+
+// 정비 도우미(시범) 화면은 따로 받아 옴 — 기사님 앱 크기는 그대로
+const HelperHome = lazy(() => import('./pages/helper/HelperHome.jsx'))
+const HelperAsk = lazy(() => import('./pages/helper/HelperAsk.jsx'))
+const ManualToc = lazy(() => import('./pages/helper/ManualToc.jsx'))
+const ManualPage = lazy(() => import('./pages/helper/ManualPage.jsx'))
+const HelperMine = lazy(() => import('./pages/helper/HelperMine.jsx'))
+const HelperAdmin = lazy(() => import('./pages/helper/HelperAdmin.jsx'))
+const HelperAskList = lazy(() => import('./pages/helper/HelperAskList.jsx'))
+const HelperUsage = lazy(() => import('./pages/helper/HelperUsage.jsx'))
 
 function ScrollToTop() {
   const { pathname } = useLocation()
@@ -83,6 +93,7 @@ function AppRoutes() {
       {updateAvailable && <UpdateBanner />}
       <ScrollToTop />
       <main className="main-content with-tabbar">
+        <Suspense fallback={<div className="page-loader"><Spinner size="lg" /></div>}>
         <Routes location={location}>
           <Route path="/"           element={<HomePage />} />
           <Route path="/records"    element={<RecordsPage />} />
@@ -97,7 +108,16 @@ function AppRoutes() {
           <Route path="/parts-finder" element={<PartsFinderPage />} />
           <Route path="/settings"   element={<SettingsPage />} />
           <Route path="/my-info"    element={<MyInfoPage />} />
+          <Route path="/helper"                  element={<HelperHome />} />
+          <Route path="/helper/ask"              element={<HelperAsk />} />
+          <Route path="/helper/manual/:book"     element={<ManualToc />} />
+          <Route path="/helper/manual/:book/:page" element={<ManualPage />} />
+          <Route path="/helper/mine"             element={<HelperMine />} />
+          <Route path="/helper/admin"            element={<HelperAdmin />} />
+          <Route path="/helper/admin/ask-list"   element={<HelperAskList />} />
+          <Route path="/helper/admin/usage"      element={<HelperUsage />} />
         </Routes>
+        </Suspense>
       </main>
       <TabBar />
     </div>

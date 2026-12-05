@@ -10,6 +10,7 @@ import { useUsers } from '../hooks/useUsers.jsx'
 import { printAllRecords } from '../utils/pdf.js'
 import Disclaimer from '../components/Disclaimer.jsx'
 import Spinner from '../components/Spinner.jsx'
+import { isHelperOwner } from '../helper/config.js'
 
 const miniBtn = {
   padding: '6px 12px', borderRadius: 8, border: 'none',
@@ -223,6 +224,22 @@ export default function SettingsPage() {
             )}
           </div>
         </div>
+        )}
+
+        {/* 정비 도우미 형 화면 (시범 동안은 형 계정에게만 보임) */}
+        {isHelperOwner(user?.uid) && (
+          <>
+            <p className="settings-group-title">정비 도우미</p>
+            <div className="settings-group">
+              <div className="settings-item" onClick={() => nav('/helper/admin')}>
+                <div className="settings-item-icon icon-blue"><PersonIcon /></div>
+                <div className="settings-item-content">
+                  <div className="settings-item-title">질문 사례 모아보기</div>
+                  <div className="settings-item-subtitle">의심·안 통함·모름 사례, 물어볼 목록, 사용량</div>
+                </div>
+              </div>
+            </div>
+          </>
         )}
 
         {/* 승인 대기 (관리자 전용) */}

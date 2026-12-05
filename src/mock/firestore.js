@@ -3,7 +3,6 @@ import { getCol, getDocData, putDoc, delDoc, subscribe, revive, freeze, Timestam
 import { currentUid } from './auth.js'
 
 export { Timestamp }
-/* global __HELPER_OWNER_UID__ */
 const OWNER = typeof __HELPER_OWNER_UID__ !== 'undefined' ? __HELPER_OWNER_UID__ : ''
 
 export function initializeFirestore() { return { type: 'db' } }

@@ -58,10 +58,7 @@ export default function DetailPage() {
 
   if (!record) return null
 
-  const created = new Date(record.createdAt)
   const updated = new Date(record.updatedAt)
-  const dateStr    = fmt(created)
-  const timeStr    = fmtTime(created)
   const hasEdited  = Boolean(record.modifiedBy)
 
   const handlePrint = () => {
@@ -203,7 +200,6 @@ function Section({ icon, label, text, highlight }) {
 
 const pad = n => String(n).padStart(2, '0')
 const fmt = d => `${d.getFullYear()}.${pad(d.getMonth()+1)}.${pad(d.getDate())}`
-const fmtTime = d => `${pad(d.getHours())}:${pad(d.getMinutes())}`
 
 function AlertIcon() {
   return <svg fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24" width={14} height={14}>
@@ -238,10 +234,5 @@ function PrintIcon() {
 function TrashIcon() {
   return <svg fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24" width={18} height={18}>
     <path strokeLinecap="round" strokeLinejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
-  </svg>
-}
-function CloseIcon() {
-  return <svg fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24" width={20} height={20} color="white">
-    <path strokeLinecap="round" d="M6 18L18 6M6 6l12 12"/>
   </svg>
 }

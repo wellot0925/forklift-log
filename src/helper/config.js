@@ -1,5 +1,4 @@
 // 정비 도우미 화면 쪽 설정
-/* global __HELPER_OWNER_UID__, __MOCK_MODE__ */
 export const HELPER_OWNER_UID = typeof __HELPER_OWNER_UID__ !== 'undefined' ? __HELPER_OWNER_UID__ : ''
 export const MOCK_MODE = typeof __MOCK_MODE__ !== 'undefined' && __MOCK_MODE__
 

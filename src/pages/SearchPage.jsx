@@ -1,5 +1,4 @@
 import { useState, useMemo, useRef } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { useRecords } from '../hooks/useRecords.jsx'
 import { useTips } from '../hooks/useTips.jsx'
 import { useToast } from '../hooks/useToast.jsx'
@@ -15,7 +14,6 @@ export default function SearchPage() {
   const { tips, loading: tipsLoading } = useTips()
   const { toast } = useToast()
   const inputRef = useRef(null)
-  const nav = useNavigate()
 
   const loading = recordsLoading || tipsLoading
 
