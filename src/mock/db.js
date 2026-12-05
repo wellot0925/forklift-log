@@ -73,7 +73,8 @@ export function getDocData(col, id) { return getCol(col)[id] }
 export function putDoc(col, id, value) { getCol(col)[id] = value; save(); notify() }
 export function delDoc(col, id) { delete getCol(col)[id]; save(); notify() }
 export function subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn) }
-function notify() { for (const fn of [...listeners]) setTimeout(fn, 0) }
+// 진짜 Firestore 처럼 로컬 쓰기 직후 바로 구독자에게 알림
+function notify() { for (const fn of [...listeners]) fn() }
 
 export function resetMockDb() { data = seed(); save(); notify() }
-if (typeof window !== 'undefined') window.__mockdb = { reset: resetMockDb, raw: () => load() }
+if (typeof window !== 'undefined') window.__mockdb = { reset: resetMockDb, raw: () => load(), put: putDoc }

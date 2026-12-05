@@ -29,4 +29,9 @@ export default [
     languageOptions: { ecmaVersion: 'latest', sourceType: 'module', globals: { ...globals.node } },
     rules: { 'no-unused-vars': ['error', { argsIgnorePattern: '^_' }] },
   },
+  {
+    // 브라우저 시험 스크립트: page.evaluate 안 코드는 브라우저에서 돎
+    files: ['scripts/helper-test/e2e.mjs'],
+    languageOptions: { globals: { ...globals.node, ...globals.browser } },
+  },
 ]
