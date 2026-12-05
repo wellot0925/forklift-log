@@ -193,7 +193,7 @@ node scripts\compare\compare.mjs --limit 5
 | 쪽 고르기 시험 1~30 | ✅ 20/20 · 10/10, 떨어진 것 0 |
 | 규칙 시험 `npm run test:rules` | ✅ 89/89 |
 | 부품번호 검사 `npm run test:parts` | ✅ 49/49 |
-| helper-1206 push · Vercel 미리보기 | (아래) |
+| helper-1206 push · Vercel 미리보기 | ✅ push 완료, 미리보기 **READY** (커밋 89869b6). 미리보기 주소는 Vercel 로그인 보호가 걸려 있어 로그인 화면으로 먼저 넘어가요(1차와 같음) |
 
 - 한눈에 결과 쪽: `C:\Users\lover\psc\manual-helper\결과_한눈에_1206_2.html`
 
