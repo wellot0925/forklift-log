@@ -55,6 +55,22 @@ export default function HomePage() {
   /* pull-to-refresh */
   const scrollRef = useRef(null)
   const startYRef = useRef(0)
+  const searchBoxRef = useRef(null)
+
+  // 최근 검색어 목록 바깥을 누르면 목록 닫기
+  useEffect(() => {
+    if (!searchFocused) return
+    const onOutside = e => {
+      if (searchBoxRef.current && !searchBoxRef.current.contains(e.target)) {
+        setSearchFocused(false)
+        if (document.activeElement && searchBoxRef.current.contains(document.activeElement)) {
+          document.activeElement.blur()
+        }
+      }
+    }
+    document.addEventListener('pointerdown', onOutside)
+    return () => document.removeEventListener('pointerdown', onOutside)
+  }, [searchFocused])
 
   // 이미 홈 화면일 때 하단 탭바의 "홈"을 다시 누르면 스크롤을 맨 위로 (TabBar.jsx에서 발생시키는 이벤트)
   useEffect(() => {
@@ -204,7 +220,7 @@ export default function HomePage() {
           </button>
         </div>
 
-        <div style={{ padding: '0 16px 12px', position: 'relative' }}>
+        <div ref={searchBoxRef} style={{ padding: '0 16px 12px', position: 'relative' }}>
           <div className="home-search-bar">
             <SearchIcon />
             <input
@@ -225,18 +241,18 @@ export default function HomePage() {
           </div>
           {searchFocused && !query && searchHistory.length > 0 && (
             <div style={{
-              position: 'absolute', left: 16, right: 16, top: '100%', zIndex: 200,
-              background: 'var(--surface)', border: '1px solid var(--divider)',
-              borderRadius: 12, boxShadow: '0 8px 24px rgba(0,0,0,0.12)', overflow: 'hidden'
+              position: 'absolute', left: 16, right: 16, top: 'calc(100% - 6px)', zIndex: 1000,
+              background: 'var(--surface)', border: '1px solid var(--border)',
+              borderRadius: 12, boxShadow: 'var(--shadow-lg)', overflow: 'hidden'
             }}>
               {searchHistory.map((h, i) => (
                 <div
                   key={i}
-                  style={{ display: 'flex', alignItems: 'center', padding: '10px 14px', borderBottom: i < searchHistory.length - 1 ? '1px solid var(--divider)' : 'none', cursor: 'pointer' }}
+                  style={{ display: 'flex', alignItems: 'center', padding: '10px 14px', borderBottom: i < searchHistory.length - 1 ? '1px solid var(--border)' : 'none', cursor: 'pointer', color: 'var(--text-secondary)' }}
                   onMouseDown={e => { e.preventDefault(); setQuery(h); setSearchFocused(false) }}
                 >
                   <ClockIcon />
-                  <span style={{ flex: 1, marginLeft: 8, fontSize: 14, color: 'var(--text-primary)' }}>{h}</span>
+                  <span style={{ flex: 1, marginLeft: 8, fontSize: 14, fontWeight: 600, color: 'var(--text-primary)' }}>{h}</span>
                   <button
                     onMouseDown={e => { e.preventDefault(); e.stopPropagation(); removeHistoryItem(h) }}
                     style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-secondary)', padding: '2px 6px', fontSize: 18, lineHeight: 1 }}

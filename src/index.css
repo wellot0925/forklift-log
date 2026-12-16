@@ -53,6 +53,7 @@ img { max-width: 100%; display: block; }
   --bg-card:        #FFFFFF;
   --bg-input:       #F0F0F6;
   --bg-overlay:     rgba(0, 0, 0, 0.45);
+  --surface:        #FFFFFF;
 
   --text-primary:   #111118;
   --text-secondary: #5A5A72;
@@ -98,6 +99,7 @@ img { max-width: 100%; display: block; }
   --bg-card:        #1A1A24;
   --bg-input:       #24243A;
   --bg-overlay:     rgba(0, 0, 0, 0.65);
+  --surface:        #1E1E2C;
 
   --text-primary:   #F0F0FA;
   --text-secondary: #8A8AA8;
